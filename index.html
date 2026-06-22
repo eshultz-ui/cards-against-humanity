@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Cards Against Humanities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --ink:#141021;          /* deep plum-black background */
+  --ink-2:#1d1830;        /* raised panel */
+  --ink-3:#272040;        /* hover / borders */
+  --paper:#f6f1e4;        /* white answer cards */
+  --paper-ink:#171320;    /* text on paper */
+  --black-card:#100d1a;   /* black prompt cards */
+  --coral:#ff4d5e;        /* signature action accent */
+  --coral-dim:#c9333f;
+  --gold:#ffc94d;         /* reserved: score + winner only */
+  --muted:#8b83a6;
+  --line:#332a52;
+  --good:#4dd6a0;
+  --radius:18px;
+  --shadow:0 18px 40px -18px rgba(0,0,0,.75);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 600px at 85% -10%, #2a2147 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #3a1730 0%, transparent 55%),
+    var(--ink);
+  color:var(--paper);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+h1,h2,h3{font-family:"Anton",sans-serif;font-weight:400;letter-spacing:.5px;line-height:.98;margin:0;text-transform:uppercase}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+.hidden{display:none !important}
+.wrap{max-width:920px;margin:0 auto;padding:22px 18px 130px}
+
+/* ---------- shared buttons ---------- */
+.btn{
+  border:none;border-radius:999px;padding:15px 26px;font-size:16px;font-weight:700;
+  background:var(--coral);color:#fff;letter-spacing:.3px;transition:transform .12s ease, filter .12s ease;
+  box-shadow:0 8px 0 var(--coral-dim);
+}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(5px);box-shadow:0 3px 0 var(--coral-dim)}
+.btn:disabled{opacity:.4;box-shadow:none;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.ghost:hover{background:var(--ink-2)}
+.btn.gold{background:var(--gold);color:#241a00;box-shadow:0 8px 0 #b88a1c}
+.btn.gold:active{box-shadow:0 3px 0 #b88a1c}
+.btn.sm{padding:10px 18px;font-size:14px;box-shadow:none}
+.btn.sm:active{transform:translateY(2px)}
+
+/* ---------- home ---------- */
+.brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:6vh 0 28px}
+.brand .kicker{font-size:13px;letter-spacing:4px;color:var(--coral);font-weight:700;text-transform:uppercase;margin-bottom:14px}
+.brand h1{font-size:clamp(46px,13vw,108px);}
+.brand h1 .vs{color:var(--coral);display:inline-block;transform:rotate(-4deg)}
+.brand p{color:var(--muted);max-width:420px;margin:16px auto 0;font-size:15px;line-height:1.5}
+.deck-illu{display:flex;gap:0;justify-content:center;margin:30px 0 4px;height:120px}
+.deck-illu .mini{width:78px;height:108px;border-radius:12px;display:flex;align-items:flex-end;padding:10px;font-size:11px;font-weight:600;box-shadow:var(--shadow)}
+.deck-illu .mini.b{background:var(--black-card);color:var(--paper);border:1px solid var(--line);transform:rotate(-9deg) translateX(14px)}
+.deck-illu .mini.w{background:var(--paper);color:var(--paper-ink);transform:rotate(7deg) translateX(-14px);z-index:2}
+.deck-illu .mini.w2{background:var(--paper);color:var(--paper-ink);transform:rotate(-3deg);z-index:1}
+
+.panel{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.home-grid{display:grid;gap:16px;max-width:480px;margin:0 auto}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.field label{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.field input{
+  background:var(--ink);border:1px solid var(--line);color:var(--paper);
+  border-radius:12px;padding:14px 16px;font-size:17px;outline:none;width:100%;
+}
+.field input:focus{border-color:var(--coral)}
+.row{display:flex;gap:10px}
+.row .btn{flex:1}
+.divider{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px;letter-spacing:2px;margin:4px 0}
+.divider::before,.divider::after{content:"";height:1px;background:var(--line);flex:1}
+
+/* ---------- lobby ---------- */
+.room-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.code-box{display:flex;align-items:center;gap:12px}
+.code-box .code{font-family:"Anton";font-size:40px;letter-spacing:6px;color:var(--gold);background:var(--ink);border:1px dashed var(--line);padding:6px 18px;border-radius:12px}
+.players{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.pill{display:flex;align-items:center;gap:9px;background:var(--ink);border:1px solid var(--line);padding:9px 15px 9px 11px;border-radius:999px;font-weight:600;font-size:15px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--good)}
+.dot.off{background:var(--coral)}
+.pill .crown{color:var(--gold);font-size:13px}
+.pill .score{color:var(--gold);font-family:"Anton";font-size:16px;margin-left:2px}
+.note{color:var(--muted);font-size:14px;line-height:1.5}
+.settings{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
+.chip{background:var(--ink);border:1px solid var(--line);color:var(--paper);padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px}
+.chip.on{background:var(--coral);border-color:var(--coral);color:#fff}
+
+/* ---------- game ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.topbar .left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--ink-2);border:1px solid var(--line);padding:7px 13px;border-radius:999px}
+.tag.czar{color:var(--gold);border-color:#5a4a1e}
+.scoreboard{display:flex;gap:8px;flex-wrap:wrap}
+.scoreboard .pill{padding:7px 13px;font-size:14px}
+
+/* prompt card */
+.stage{display:flex;flex-direction:column;align-items:center;margin:6px 0 22px}
+.card{border-radius:16px;box-shadow:var(--shadow);position:relative}
+.card.prompt{
+  background:var(--black-card);color:var(--paper);border:1px solid var(--line);
+  width:min(340px,82vw);min-height:200px;padding:24px 22px;font-size:23px;font-weight:600;line-height:1.28;
+}
+.card.prompt .meta{position:absolute;bottom:16px;left:22px;font-size:11px;color:var(--muted);letter-spacing:1px;font-weight:600;text-transform:uppercase}
+.card.prompt .pickn{position:absolute;bottom:14px;right:18px;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.card.prompt .pickn b{background:var(--paper);color:var(--paper-ink);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+
+.phase-label{text-align:center;color:var(--muted);font-size:14px;margin:-6px 0 16px;min-height:20px}
+.phase-label b{color:var(--paper)}
+
+/* submissions grid (judging) */
+.subs{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:8px}
+.card.answer{
+  background:var(--paper);color:var(--paper-ink);
+  width:min(220px,44vw);min-height:150px;padding:18px 16px;font-size:16px;font-weight:600;line-height:1.3;
+  border:none;text-align:left;display:flex;flex-direction:column;gap:6px;
+  transition:transform .14s ease, box-shadow .14s ease;
+}
+.card.answer .stack{display:flex;flex-direction:column;gap:8px}
+.card.answer .stack .seg{border-bottom:1px solid #d8d0bd;padding-bottom:7px}
+.card.answer.pick{cursor:pointer}
+.card.answer.pick:hover{transform:translateY(-8px) rotate(-1deg);box-shadow:0 24px 40px -16px rgba(0,0,0,.8)}
+.card.answer.winner{outline:4px solid var(--gold);box-shadow:0 0 0 4px rgba(255,201,77,.25),var(--shadow)}
+.card.answer .by{margin-top:auto;font-size:12px;color:#8a8270;font-weight:600;letter-spacing:.5px}
+.card.answer .by.win{color:#a6791b}
+
+/* hand */
+.hand-wrap{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(180deg,transparent,var(--ink) 38%);padding:34px 0 14px;z-index:20}
+.hand-inner{max-width:920px;margin:0 auto;padding:0 14px}
+.hand-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 4px}
+.hand-bar .hint{font-size:13px;color:var(--muted)}
+.hand{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.hand::-webkit-scrollbar{height:6px}
+.hand::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.card.hand-card{
+  background:var(--paper);color:var(--paper-ink);flex:0 0 auto;
+  width:150px;min-height:172px;padding:16px 14px;font-size:15px;font-weight:600;line-height:1.28;
+  text-align:left;border:none;scroll-snap-align:center;position:relative;
+  transition:transform .14s ease, box-shadow .14s ease;
+}
+.card.hand-card:hover{transform:translateY(-10px)}
+.card.hand-card.selected{transform:translateY(-16px);outline:3px solid var(--coral);box-shadow:0 0 0 3px rgba(255,77,94,.25),var(--shadow)}
+.card.hand-card .order{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.hand-actions{display:flex;gap:10px;align-items:center;margin-top:8px;padding:0 4px}
+.hand-actions .btn{flex:1}
+.waiting-strip{text-align:center;color:var(--muted);padding:14px;font-size:15px}
+
+/* toast */
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink-3);border:1px solid var(--line);
+  padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;z-index:50;box-shadow:var(--shadow);max-width:90vw;text-align:center}
+
+/* winner banner */
+.banner{text-align:center;margin:10px 0 18px}
+.banner .who{font-family:"Anton";font-size:clamp(28px,8vw,52px);color:var(--gold)}
+.banner .sub{color:var(--muted);font-size:15px;margin-top:4px}
+
+/* game over */
+.podium{display:flex;flex-direction:column;gap:12px;max-width:460px;margin:22px auto}
+.podium .rank{display:flex;align-items:center;justify-content:space-between;background:var(--ink-2);border:1px solid var(--line);
+  border-radius:14px;padding:16px 20px;font-weight:600;font-size:18px}
+.podium .rank.first{border-color:var(--gold);background:linear-gradient(90deg,rgba(255,201,77,.12),var(--ink-2))}
+.podium .rank .n{font-family:"Anton";font-size:24px;color:var(--muted);width:34px}
+.podium .rank.first .n{color:var(--gold)}
+.podium .rank .pts{font-family:"Anton";color:var(--gold);font-size:22px}
+
+.footer-note{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;line-height:1.6}
+.footer-note a{color:var(--coral)}
+@media (max-width:520px){
+  .brand{margin-top:4vh}
+  .card.prompt{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- ============ HOME ============ -->
+<section id="screen-home" class="wrap">
+  <div class="brand">
+    <div class="kicker">A party game for terrible friends</div>
+    <h1>Cards <span class="vs">vs.</span><br/>Humanities</h1>
+    <div class="deck-illu" aria-hidden="true">
+      <div class="mini w2">A blank to fill</div>
+      <div class="mini b">Why am I like this? ___</div>
+      <div class="mini w">The unread group chat</div>
+    </div>
+    <p>One person is the judge. Everyone else answers with the worst card in their hand. Funniest answer wins the round. No app store, no sign-up — just a room code.</p>
+  </div>
+
+  <div class="home-grid">
+    <div class="panel">
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" maxlength="14" placeholder="e.g. Big Steve" autocomplete="off" />
+      </div>
+      <button id="btn-create" class="btn" style="width:100%">Start a new room</button>
+      <div class="divider">OR JOIN ONE</div>
+      <div class="field">
+        <label for="joincode">Room code</label>
+        <input id="joincode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;font-family:'Anton';font-size:24px" />
+      </div>
+      <button id="btn-join" class="btn ghost" style="width:100%">Join room</button>
+    </div>
+    <div class="footer-note">
+      Tip: everyone needs to be online at the same time. Share the code, gather 3+ players, and don't take it personally.
+    </div>
+  </div>
+</section>
+
+<!-- ============ LOBBY ============ -->
+<section id="screen-lobby" class="wrap hidden">
+  <div class="panel">
+    <div class="room-head">
+      <div>
+        <h2 style="font-size:30px">The waiting room</h2>
+        <div class="note">Players who join will appear below.</div>
+      </div>
+      <div class="code-box">
+        <div>
+          <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Room code</div>
+          <div class="code" id="lobby-code">----</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:6px">
+      <button id="btn-copy" class="btn sm ghost">Copy invite link</button>
+    </div>
+
+    <div class="players" id="lobby-players"></div>
+
+    <div id="host-controls">
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Play to</div>
+      <div class="settings" id="winscore-chips">
+        <button class="chip" data-w="3">3 points</button>
+        <button class="chip on" data-w="5">5 points</button>
+        <button class="chip" data-w="7">7 points</button>
+      </div>
+      <button id="btn-start" class="btn" style="width:100%">Deal the cards</button>
+      <div class="note" id="start-hint" style="margin-top:12px;text-align:center">Need at least 3 players to start.</div>
+    </div>
+    <div id="guest-wait" class="note hidden" style="text-align:center;padding:10px">Waiting for the host to deal the cards…</div>
+  </div>
+</section>
+
+<!-- ============ GAME ============ -->
+<section id="screen-game" class="wrap hidden">
+  <div class="topbar">
+    <div class="left">
+      <span class="tag" id="round-tag">Round 1</span>
+      <span class="tag" id="czar-tag">Judge: —</span>
+    </div>
+    <div class="scoreboard" id="scoreboard"></div>
+  </div>
+
+  <div id="banner-slot"></div>
+
+  <div class="stage">
+    <div class="card prompt" id="prompt-card">
+      <span id="prompt-text">…</span>
+      <span class="meta">Cards Against Humanities</span>
+      <span class="pickn" id="prompt-pick"></span>
+    </div>
+  </div>
+
+  <div class="phase-label" id="phase-label"></div>
+
+  <!-- judging submissions -->
+  <div class="subs" id="subs"></div>
+
+  <!-- host-only round controls -->
+  <div style="text-align:center" id="host-round-controls"></div>
+</section>
+
+<!-- hand (fixed bottom, only during game) -->
+<div id="hand-wrap" class="hand-wrap hidden">
+  <div class="hand-inner">
+    <div class="hand-bar">
+      <span style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Your hand</span>
+      <span class="hint" id="hand-hint">Pick your answer</span>
+    </div>
+    <div class="hand" id="hand"></div>
+    <div class="hand-actions" id="hand-actions"></div>
+  </div>
+</div>
+
+<!-- ============ GAME OVER ============ -->
+<section id="screen-over" class="wrap hidden">
+  <div class="brand" style="margin-top:6vh">
+    <div class="kicker">Game over</div>
+    <h1 style="font-size:clamp(40px,11vw,80px)">The winner is…</h1>
+  </div>
+  <div class="podium" id="podium"></div>
+  <div style="text-align:center;margin-top:24px">
+    <button id="btn-again" class="btn gold">Play again</button>
+  </div>
+</section>
+
+<script>
+/* ============================================================
+   CARDS AGAINST HUMANITIES
+   Original decks below — edit freely. Prompts use ___ for blanks.
+   "pick" = number of answer cards required (defaults to blank count).
+   ============================================================ */
+const PROMPTS = [
+  "What finally ended my marriage? ___",
+  "I got fired for bringing ___ to the office party.",
+  "The secret to a long, happy life is ___.",
+  "My therapist says my real problem is ___.",
+  "Excuse me, what is that smell? ___",
+  "Welcome to my TED Talk about ___.",
+  "I never truly understood ___ until I had kids.",
+  "The next billion-dollar startup is just ___, but as an app.",
+  "What keeps me awake at 3 a.m.? ___",
+  "In my defense, ___ seemed like a great idea at the time.",
+  "My new band is called ___ and the ___.|2",
+  "Step one: ___. Step two: ___. Step three: profit.|2",
+  "Life is mostly just ___ followed by ___.|2",
+  "The worst part of being an adult is ___.",
+  "I'm so sorry, officer. I can explain ___.",
+  "What did I find in the office fridge? ___",
+  "My autobiography will be titled ___.",
+  "Forget the news. Tonight we are watching ___.",
+  "The cult I accidentally joined mostly worships ___.",
+  "What's the one thing I refuse to split the bill for? ___",
+  "Grandma's secret recipe contains a worrying amount of ___.",
+  "The group chat went dead silent the second I mentioned ___.",
+  "My horoscope specifically warned me about ___ today.",
+  "What is my toxic trait? ___",
+  "The HR complaint was, regrettably, about ___.",
+  "I lost the election because of my bold stance on ___.",
+  "Nothing says true romance like ___.",
+  "The apocalypse will be triggered by ___.",
+  "What is hiding under my bed? ___",
+  "My final wish is to be buried with ___.",
+  "The gym coach told me to channel my rage into ___.",
+  "Inside my mind, at all times, is mostly ___.",
+  "Our Wi-Fi password is a quiet tribute to ___.",
+  "My New Year's resolution is to finally quit ___.",
+  "The museum's most controversial new exhibit is ___.",
+  "The real reason aliens won't visit us: ___.",
+  "I trained my dog to attack on the command ___.",
+  "The motivational poster in my cubicle just says '___.'",
+  "Behind every great person is ___.",
+  "Customer service was unable to help me with ___.",
+  "The title of my unfinished novel is ___.",
+  "The reason I'm two hours late is ___.",
+  "Things got weird at the wedding when ___ showed up.",
+  "My dating profile lists my hobbies as ___ and ___.|2",
+  "The doctor strongly advised me to cut back on ___.",
+  "The most disappointing souvenir I've ever received: ___.",
+  "I knew it was love when they handed me ___.",
+  "The villain's entire evil plan is just ___.",
+  "What did the fortune cookie actually say? ___",
+  "The PTA meeting fully descended into chaos over ___.",
+  "What can't I stop thinking about during every meeting? ___",
+  "The first rule of my club: absolutely no ___.",
+  "I would happily sell my soul for ___.",
+  "The terrifying new theme park ride is basically just ___.",
+  "After I die, I fully expect to come back as ___.",
+  "Every protest sign at the rally read: '___.'",
+  "My phone keeps autocorrecting everything to ___.",
+  "What's the secret ingredient in my self-esteem? ___",
+  "I'll take '___' for five hundred dollars.",
+  "The roommate agreement clearly bans ___."
+];
+
+const ANSWERS = [
+  "an aggressively passive-aggressive sticky note","crying in the work bathroom","a single sad desk lunch",
+  "emotional damage","Steve from accounting","a deeply cursed group project","my browser history",
+  "an unpaid internship that lasted nine years","a haunted Roomba","the entire concept of Mondays",
+  "screaming into a pillow","a Wi-Fi router with abandonment issues","aggressive eye contact",
+  "a suspiciously moist handshake","existential dread, but make it fashion","a PowerPoint with too many slides",
+  "the smell of a printer at 4pm","my emotional support energy drink","a barely legal tax loophole",
+  "an extremely confident wrong answer","forty-seven open browser tabs","a slightly damp twenty-dollar bill",
+  "telling everyone I'm 'so busy'","a motivational quote on a beach photo","a group chat that won't die",
+  "my landlord's cologne","an Olympic-level guilt trip","a casserole nobody asked for",
+  "the last slice of pizza","unsolicited career advice","a printer that only works on Tuesdays",
+  "a deeply unsettling clown","midnight online shopping","a suspiciously cheap mattress",
+  "a tiny dog with a huge attitude","peer pressure from a houseplant","the audacity",
+  "a man named Greg who 'has a guy'","a tax write-off shaped like regret","aggressive yoga",
+  "a podcast nobody listens to","my deeply unearned confidence","a meeting that should've been an email",
+  "an inflatable pool full of feelings","the void, but cozy","a discount horoscope",
+  "a deeply illegal amount of cheese","my Roomba's secret agenda","a polite but firm raccoon",
+  "the slow collapse of late-stage everything","an open bar","a child's birthday party gone rogue",
+  "a single AirPod","a passive-aggressive thank-you card","the urge to flip a table",
+  "free samples","my dignity, sold separately","a gas station sushi gamble",
+  "a corporate trust fall","an essential oil pyramid scheme","a karaoke version of my breakdown",
+  "a cat that pays rent","my unread emails","an inspirational cat poster",
+  "a haunted vending machine","aggressively folding laundry","a budget that exists only in theory",
+  "a llama with great hair","the slow blink of disappointment","a self-checkout machine that hates me",
+  "an extremely specific allergy","a houseplant I've named and disappointed","emotional support spreadsheets",
+  "a parking ticket with a vendetta","a deeply average superhero","a gym membership I fear",
+  "a polite scream","the group project member who did nothing","a candle that smells like burnout",
+  "a slightly judgmental GPS","an heirloom grudge","four hours of hold music",
+  "a suspiciously charming scammer","a salad I will not eat","a tiny umbrella in a big storm",
+  "the confidence of a man who has never been wrong","a deeply cursed buffet","my student loans",
+  "an aggressive automatic door","a motivational speaker with no qualifications","a raccoon in a trench coat",
+  "the last 2% of my phone battery","a deeply suspicious smoothie","an HOA with too much power",
+  "my untaxed personality","a haunted IKEA","aggressively normal small talk",
+  "a cult, but with better snacks","a refund I will never receive","a treadmill used exactly once",
+  "the office plant's silent judgment","an unhinged Yelp review","a goose with a grudge",
+  "my unpaid emotional labor","a slightly off-brand cereal","a deeply confident toddler",
+  "the will to live, missing in action","an overdue library book from 2009","a mysterious puddle",
+  "aggressive networking","a smoke detector with low battery","my one true crime obsession",
+  "a deeply mediocre wizard","a parking garage with no exit","an inspirational gym mirror",
+  "a fully sentient Roomba uprising","the audacity of a small dog","an unpaid invoice with feelings",
+  "a buffet that knows what I did","my Sunday-night anxiety","a clown's day off",
+  "an extremely loud chip in a quiet room","a passive-aggressive autoreply","a llama at a wedding",
+  "the silent treatment, professionally delivered","a haunted hot tub","my retirement plan: vibes",
+  "an aggressively cheerful coworker","a discount escape room","the ghost of deadlines past",
+  "a deeply unqualified life coach","a single confused pigeon","my will, which leaves everything to my cat",
+  "an unsolicited dance recital","a tax audit shaped like karma","the world's saddest piñata",
+  "a printer that's also a portal to hell","an emotional support burrito","my crippling fear of phone calls",
+  "a wildly overconfident GPS voice","a karaoke machine possessed by ambition","a slightly haunted Crocs",
+  "the group chat at 2am","an inflatable T-rex","a budget airline seat",
+  "the smell of victory and regret","a vending machine that takes my money and dreams","an aggressive houseguest",
+  "a deeply illegal fireworks show","my last functioning brain cell","a passive-aggressive Post-it war",
+  "a goose that knows your sins","an Airbnb with too many mirrors","the Monday version of myself",
+  "a wildly inappropriate ringtone","a self-help book I'll never finish","an unpaid karma debt",
+  "a deeply cursed family recipe","an emotionally unavailable cat","a parking spot worth fighting for",
+  "a haunted GPS rerouting my life","a llama in HR","the sheer audacity of brunch",
+  "an unhinged motivational poster","a slightly sentient toaster","the last clean fork in the house"
+];
+
+/* ============================================================
+   STATE & UTIL
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const screens={home:$("#screen-home"),lobby:$("#screen-lobby"),game:$("#screen-game"),over:$("#screen-over")};
+function show(name){for(const k in screens)screens[k].classList.toggle("hidden",k!==name);}
+function toast(msg,ms=2200){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),ms);}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function uid(){return Math.random().toString(36).slice(2,9);}
+const HAND_SIZE=7;
+const PREFIX="cardsvshumanities-r2-"; // namespaced so room codes don't clash with other PeerJS apps
+function parsePrompt(raw){const[m,p]=raw.split("|");const pick=p?+p:Math.max(1,(m.match(/___/g)||[]).length);return{text:m,pick};}
+
+let me={id:uid(),name:"",isHost:false};
+let peer=null;
+let hostConn=null;          // (guest) connection to host
+let conns={};               // (host) playerId -> DataConnection
+let roomCode="";
+let view=null;              // latest state we render from
+
+/* host-only game model */
+let G=null;
+function freshGame(){
+  return{
+    started:false,winScore:5,round:0,phase:"lobby",
+    players:{},order:[],          // players[id]={id,name,score,hand,connected}
+    judgeIndex:0,prompt:null,
+    submissions:[],               // {playerId,cards:[text]}
+    reveal:[],                    // shuffled for judging: {rid,playerId,cards}
+    lastWinner:null,
+    drawW:shuffle(ANSWERS),discardW:[],drawB:shuffle(PROMPTS)
+  };
+}
+function drawWhite(n){const out=[];for(let i=0;i<n;i++){if(!G.drawW.length){G.drawW=shuffle(G.discardW);G.discardW=[];}out.push(G.drawW.pop());}return out;}
+function drawBlack(){if(!G.drawB.length)G.drawB=shuffle(PROMPTS);return parsePrompt(G.drawB.pop());}
+function activeIds(){return G.order.filter(id=>G.players[id]&&G.players[id].connected);}
+
+/* ============================================================
+   HOST: networking
+   ============================================================ */
+function createRoom(){
+  me.isHost=true;
+  G=freshGame();
+  roomCode=randomCode();
+  initPeer(PREFIX+roomCode,true);
+}
+function randomCode(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=L[Math.random()*L.length|0];return s;}
+
+function initPeer(id,isHost){
+  peer=new Peer(id,{config:{iceServers:[
+    {urls:"stun:stun.l.google.com:19302"},
+    {urls:"stun:global.stun.twilio.com:3478"}
+  ]}});
+  peer.on("open",()=>{
+    if(isHost){
+      // host registers itself as a player
+      addPlayer(me.id,me.name);
+      $("#lobby-code").textContent=roomCode;
+      $("#host-controls").classList.remove("hidden");
+      $("#guest-wait").classList.add("hidden");
+      show("lobby");
+      renderLobby();
+    }
+  });
+  peer.on("error",err=>{
+    if(err.type==="unavailable-id"&&isHost){ // collision, retry
+      roomCode=randomCode();peer.destroy();initPeer(PREFIX+roomCode,true);return;
+    }
+    if(err.type==="peer-unavailable"){toast("No room with that code is live.");backHome();return;}
+    console.warn(err);toast("Connection hiccup: "+err.type);
+  });
+  peer.on("disconnected",()=>{try{peer.reconnect();}catch(e){}});
+
+  if(isHost){
+    peer.on("connection",conn=>{
+      conn.on("open",()=>{ conns[conn.peer]=conn; });
+      conn.on("data",d=>onHostData(conn,d));
+      conn.on("close",()=>handleLeave(conn.peer));
+      conn.on("error",()=>handleLeave(conn.peer));
+    });
+  }
+}
+
+function onHostData(conn,d){
+  if(d.type==="join"){
+    addPlayer(conn.peer,(d.name||"Player").slice(0,14));
+    conns[conn.peer]=conn;
+    if(G.started){ // late join: deal a hand, join next round
+      G.players[conn.peer].hand=drawWhite(HAND_SIZE);
+    }
+    broadcast();renderLobby();
+    return;
+  }
+  if(d.type==="submit")hostSubmit(conn.peer,d.cards);
+  if(d.type==="pickWinner")hostPickWinner(conn.peer,d.rid);
+}
+
+function addPlayer(id,name){
+  if(G.players[id]){G.players[id].connected=true;return;}
+  G.players[id]={id,name,score:0,hand:[],connected:true};
+  G.order.push(id);
+}
+function handleLeave(id){
+  if(!G||!G.players[id])return;
+  G.players[id].connected=false;
+  delete conns[id];
+  toast((G.players[id].name||"A player")+" left");
+  if(G.started){
+    // if the judge left, reset the round so the game doesn't lock up
+    const judgeId=G.order[G.judgeIndex];
+    if(id===judgeId&&(G.phase==="selecting"||G.phase==="judging")){
+      advanceJudgeAndDeal(true);
+    }else{
+      maybeAllSubmitted();
+    }
+  }
+  broadcast();renderLobby();
+}
+
+/* ---------- host: game flow ---------- */
+function startGame(){
+  const act=activeIds();
+  if(act.length<3){toast("You need at least 3 players.");return;}
+  G.started=true;G.round=0;G.judgeIndex=-1;
+  for(const id of G.order){G.players[id].score=0;G.players[id].hand=drawWhite(HAND_SIZE);}
+  advanceJudgeAndDeal(false);
+}
+function advanceJudgeAndDeal(keepRound){
+  // refill everyone to HAND_SIZE
+  for(const id of activeIds()){
+    const p=G.players[id];
+    if(p.hand.length<HAND_SIZE)p.hand=p.hand.concat(drawWhite(HAND_SIZE-p.hand.length));
+  }
+  // rotate judge to next connected player
+  const ids=G.order;
+  let idx=G.judgeIndex;
+  for(let n=0;n<ids.length;n++){idx=(idx+1)%ids.length;if(G.players[ids[idx]]&&G.players[ids[idx]].connected)break;}
+  G.judgeIndex=idx;
+  if(!keepRound)G.round++;
+  if(G.prompt)G.discardW.push(...G.submissions.flatMap(s=>s.cards));
+  G.prompt=drawBlack();
+  G.submissions=[];G.reveal=[];G.lastWinner=null;G.phase="selecting";
+  broadcast();
+}
+function hostSubmit(playerId,cardTexts){
+  if(G.phase!=="selecting")return;
+  const judgeId=G.order[G.judgeIndex];
+  if(playerId===judgeId)return;
+  if(!cardTexts||cardTexts.length!==G.prompt.pick)return;
+  if(G.submissions.find(s=>s.playerId===playerId))return;
+  const p=G.players[playerId];if(!p)return;
+  // verify & remove cards from hand
+  for(const t of cardTexts){const i=p.hand.indexOf(t);if(i<0)return;}
+  for(const t of cardTexts){p.hand.splice(p.hand.indexOf(t),1);}
+  G.submissions.push({playerId,cards:cardTexts});
+  broadcast();
+  maybeAllSubmitted();
+}
+function maybeAllSubmitted(){
+  if(G.phase!=="selecting")return;
+  const judgeId=G.order[G.judgeIndex];
+  const need=activeIds().filter(id=>id!==judgeId);
+  if(need.length>=1 && G.submissions.filter(s=>G.players[s.playerId]&&G.players[s.playerId].connected).length>=need.length){
+    G.reveal=shuffle(G.submissions).map(s=>({rid:uid(),playerId:s.playerId,cards:s.cards}));
+    G.phase="judging";broadcast();
+  }
+}
+function hostPickWinner(judgePeerId,rid){
+  if(G.phase!=="judging")return;
+  if(judgePeerId!==G.order[G.judgeIndex])return;
+  const r=G.reveal.find(x=>x.rid===rid);if(!r)return;
+  G.players[r.playerId].score++;
+  G.lastWinner={playerId:r.playerId,name:G.players[r.playerId].name,cards:r.cards,rid};
+  if(G.players[r.playerId].score>=G.winScore){G.phase="over";}
+  else{G.phase="roundEnd";}
+  broadcast();
+}
+function nextRound(){advanceJudgeAndDeal(false);}
+
+/* ---------- host: broadcast tailored state ---------- */
+function buildStateFor(pid){
+  const judgeId=G.order[G.judgeIndex];
+  const submittedIds=new Set(G.submissions.map(s=>s.playerId));
+  return{
+    type:"state",phase:G.phase,round:G.round,winScore:G.winScore,
+    you:pid,hostId:me.id,
+    judgeId,judgeName:G.players[judgeId]?G.players[judgeId].name:"",
+    prompt:G.prompt,
+    players:G.order.map(id=>{const p=G.players[id];return{id,name:p.name,score:p.score,connected:p.connected,
+      submitted:submittedIds.has(id)};}),
+    hand:G.players[pid]?G.players[pid].hand.slice():[],
+    submittedYou:submittedIds.has(pid),
+    submittedCount:G.submissions.filter(s=>G.players[s.playerId]&&G.players[s.playerId].connected).length,
+    needCount:activeIds().filter(id=>id!==judgeId).length,
+    reveal:G.phase==="judging"?G.reveal.map(r=>({rid:r.rid,cards:r.cards})):
+           (G.phase==="roundEnd"||G.phase==="over")?G.reveal.map(r=>({rid:r.rid,cards:r.cards,playerId:r.playerId,name:G.players[r.playerId].name})):[],
+    lastWinner:G.lastWinner,
+    started:G.started
+  };
+}
+function broadcast(){
+  for(const id of G.order){
+    const st=buildStateFor(id);
+    if(id===me.id){applyState(st);} // host renders its own
+    else if(conns[id]&&conns[id].open){try{conns[id].send(st);}catch(e){}}
+  }
+}
+
+/* ============================================================
+   GUEST: networking
+   ============================================================ */
+function joinRoom(code){
+  me.isHost=false;
+  roomCode=code;
+  initPeer(uid()+"-guest-"+uid(),false);
+  peer.on("open",()=>{
+    hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn.on("open",()=>{
+      hostConn.send({type:"join",name:me.name});
+      $("#lobby-code").textContent=code;
+      $("#host-controls").classList.add("hidden");
+      $("#guest-wait").classList.remove("hidden");
+      show("lobby");
+    });
+    hostConn.on("data",d=>{if(d.type==="state")applyState(d);});
+    hostConn.on("close",()=>{toast("Lost the host. Game over for you!");setTimeout(backHome,1800);});
+    hostConn.on("error",()=>toast("Connection trouble with the host."));
+  });
+}
+function sendToHost(msg){
+  if(me.isHost){ // host acts locally
+    if(msg.type==="submit")hostSubmit(me.id,msg.cards);
+    if(msg.type==="pickWinner")hostPickWinner(me.id,msg.rid);
+  }else if(hostConn&&hostConn.open){hostConn.send(msg);}
+}
+
+/* ============================================================
+   RENDER (driven by `view` state, same for host & guests)
+   ============================================================ */
+let selected=[]; // indices into current hand
+function applyState(st){
+  view=st;
+  if(st.phase==="lobby"){show("lobby");$("#hand-wrap").classList.add("hidden");renderLobby();return;}
+  if(st.phase==="over"){renderOver();return;}
+  renderGame();
+}
+
+function renderLobby(){
+  const list=me.isHost?Object.values(G.players):(view?view.players:[]);
+  const cont=$("#lobby-players");cont.innerHTML="";
+  const arr=me.isHost?G.order.map(id=>G.players[id]):(view?view.players:[]);
+  arr.forEach((p,i)=>{
+    const el=document.createElement("div");el.className="pill";
+    el.innerHTML=`<span class="dot ${p.connected===false?'off':''}"></span>${escapeHtml(p.name)}${i===0?'<span class="crown">★ host</span>':''}`;
+    cont.appendChild(el);
+  });
+  if(me.isHost){
+    const n=activeIds().length;
+    $("#btn-start").disabled=n<3;
+    $("#start-hint").textContent=n<3?`Need at least 3 players (${n} here).`:`${n} players ready. Let's go.`;
+  }
+}
+
+function renderGame(){
+  show("game");
+  const st=view;
+  const meJudge=st.judgeId===me.id;
+  $("#round-tag").textContent="Round "+st.round;
+  const czarTag=$("#czar-tag");
+  czarTag.textContent="Judge: "+st.judgeName;
+  czarTag.classList.toggle("czar",true);
+
+  // scoreboard
+  const sb=$("#scoreboard");sb.innerHTML="";
+  st.players.filter(p=>p.connected).sort((a,b)=>b.score-a.score).forEach(p=>{
+    const el=document.createElement("div");el.className="pill";
+    const isJudge=p.id===st.judgeId;
+    el.innerHTML=`<span class="dot"></span>${escapeHtml(p.name)}${isJudge?' <span class="crown">⚖</span>':''}<span class="score">${p.score}</span>`;
+    sb.appendChild(el);
+  });
+
+  // prompt
+  $("#prompt-text").innerHTML=renderBlanks(st.prompt.text);
+  $("#prompt-pick").innerHTML=st.prompt.pick>1?`PICK <b>${st.prompt.pick}</b>`:"";
+
+  const banner=$("#banner-slot");banner.innerHTML="";
+  const subs=$("#subs");subs.innerHTML="";
+  const phaseLabel=$("#phase-label");
+  const hostRC=$("#host-round-controls");hostRC.innerHTML="";
+  const handWrap=$("#hand-wrap");
+
+  if(st.phase==="selecting"){
+    if(meJudge){
+      phaseLabel.innerHTML=`You're the <b>Judge</b>. Sit back — players are answering.`;
+      handWrap.classList.add("hidden");
+      subs.innerHTML=`<div class="waiting-strip">${st.submittedCount} / ${st.needCount} cards submitted…</div>`;
+    }else{
+      phaseLabel.innerHTML=st.submittedYou?`Locked in. Waiting for everyone else…`:`Pick <b>${st.prompt.pick}</b> card${st.prompt.pick>1?'s':''} to answer.`;
+      renderHand(st);
+    }
+  }
+  else if(st.phase==="judging"){
+    handWrap.classList.add("hidden");
+    phaseLabel.innerHTML=meJudge?`Your call, Judge. Tap the winner.`:`The Judge is deciding…`;
+    st.reveal.forEach(r=>{
+      const c=document.createElement("button");
+      c.className="card answer"+(meJudge?" pick":"");
+      c.innerHTML=`<div class="stack">${r.cards.map(t=>`<div class="seg">${escapeHtml(t)}</div>`).join("")}</div>`;
+      if(meJudge)c.onclick=()=>sendToHost({type:"pickWinner",rid:r.rid});
+      subs.appendChild(c);
+    });
+  }
+  else if(st.phase==="roundEnd"){
+    handWrap.classList.add("hidden");
+    const w=st.lastWinner;
+    banner.innerHTML=`<div class="banner"><div class="who">${escapeHtml(w.name)} wins the round</div><div class="sub">${escapeHtml(combine(st.prompt.text,w.cards))}</div></div>`;
+    st.reveal.forEach(r=>{
+      const win=r.rid===w.rid;
+      const c=document.createElement("div");
+      c.className="card answer"+(win?" winner":"");
+      c.innerHTML=`<div class="stack">${r.cards.map(t=>`<div class="seg">${escapeHtml(t)}</div>`).join("")}</div><div class="by ${win?'win':''}">${escapeHtml(r.name)}</div>`;
+      subs.appendChild(c);
+    });
+    if(me.isHost){
+      const b=document.createElement("button");b.className="btn gold";b.textContent="Next round →";
+      b.onclick=nextRound;hostRC.appendChild(b);
+    }else{
+      phaseLabel.innerHTML=`Next round when the host is ready…`;
+    }
+  }
+}
+
+function renderHand(st){
+  const wrap=$("#hand-wrap");wrap.classList.remove("hidden");
+  const hand=$("#hand");hand.innerHTML="";
+  const actions=$("#hand-actions");actions.innerHTML="";
+  $("#hand-hint").textContent=st.prompt.pick>1?`Pick ${st.prompt.pick} in order`:`Tap a card, then submit`;
+  if(st.submittedYou){
+    hand.innerHTML=`<div class="waiting-strip" style="margin:auto">Submitted ✓ — waiting on the others.</div>`;
+    return;
+  }
+  selected=selected.filter(i=>i<st.hand.length);
+  st.hand.forEach((t,i)=>{
+    const c=document.createElement("button");c.className="card hand-card";
+    const ord=selected.indexOf(i);
+    if(ord>-1){c.classList.add("selected");c.innerHTML=`<span class="order">${ord+1}</span>${escapeHtml(t)}`;}
+    else c.textContent=t;
+    c.onclick=()=>{
+      const at=selected.indexOf(i);
+      if(at>-1)selected.splice(at,1);
+      else{if(selected.length>=st.prompt.pick)selected.shift();selected.push(i);}
+      renderHand(st);
+    };
+    hand.appendChild(c);
+  });
+  const submit=document.createElement("button");
+  submit.className="btn";submit.textContent=`Submit ${selected.length}/${st.prompt.pick}`;
+  submit.disabled=selected.length!==st.prompt.pick;
+  submit.onclick=()=>{
+    const cards=selected.map(i=>st.hand[i]);
+    sendToHost({type:"submit",cards});
+    selected=[];
+  };
+  actions.appendChild(submit);
+}
+
+function renderOver(){
+  show("over");$("#hand-wrap").classList.add("hidden");
+  const players=(view?view.players:[]).slice().sort((a,b)=>b.score-a.score);
+  const pod=$("#podium");pod.innerHTML="";
+  players.forEach((p,i)=>{
+    const el=document.createElement("div");el.className="rank"+(i===0?" first":"");
+    el.innerHTML=`<div style="display:flex;align-items:center;gap:14px"><span class="n">${i+1}</span>${escapeHtml(p.name)}${i===0?' 👑':''}</div><span class="pts">${p.score}</span>`;
+    pod.appendChild(el);
+  });
+}
+
+/* ---------- helpers ---------- */
+function escapeHtml(s){return(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderBlanks(text){return escapeHtml(text).replace(/___/g,'<span style="color:var(--coral)">______</span>');}
+function combine(text,cards){let i=0;let out=text.replace(/___/g,()=>cards[i++]||"___");if(!/___/.test(text)&&cards.length)out=text+" "+cards.join(" / ");return out;}
+
+/* ============================================================
+   WIRE UP HOME / BUTTONS
+   ============================================================ */
+$("#btn-create").onclick=()=>{
+  const n=$("#name").value.trim();if(!n){toast("Enter a name first.");$("#name").focus();return;}
+  me.name=n.slice(0,14);createRoom();
+};
+$("#btn-join").onclick=()=>{
+  const n=$("#name").value.trim();if(!n){toast("Enter a name first.");$("#name").focus();return;}
+  const code=$("#joincode").value.trim().toUpperCase();
+  if(code.length<4){toast("Enter the 4-letter room code.");$("#joincode").focus();return;}
+  me.name=n.slice(0,14);joinRoom(code);
+};
+$("#btn-start").onclick=startGame;
+$("#btn-again").onclick=()=>{
+  if(me.isHost){G.started=false;G.phase="lobby";for(const id of G.order)G.players[id].score=0;broadcast();show("lobby");renderLobby();}
+  else{toast("Waiting for the host to start a new game…");}
+};
+$("#btn-copy").onclick=async()=>{
+  const url=location.origin+location.pathname+"?room="+roomCode;
+  try{await navigator.clipboard.writeText(url);toast("Invite link copied!");}
+  catch(e){toast("Link: "+url,4000);}
+};
+$("#winscore-chips").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b||!me.isHost)return;
+  document.querySelectorAll("#winscore-chips .chip").forEach(c=>c.classList.remove("on"));
+  b.classList.add("on");G.winScore=+b.dataset.w;
+});
+function backHome(){try{peer&&peer.destroy();}catch(e){}peer=null;hostConn=null;conns={};G=null;view=null;me.isHost=false;show("home");}
+
+// prefill room code from ?room= link
+(function(){const p=new URLSearchParams(location.search).get("room");if(p){$("#joincode").value=p.toUpperCase().slice(0,4);}})();
+// enter-to-submit niceties
+$("#joincode").addEventListener("keydown",e=>{if(e.key==="Enter")$("#btn-join").click();});
+$("#name").addEventListener("keydown",e=>{if(e.key==="Enter"){const c=$("#joincode").value.trim();c?$("#btn-join").click():$("#btn-create").click();}});
+</script>
+</body>
+</html>
